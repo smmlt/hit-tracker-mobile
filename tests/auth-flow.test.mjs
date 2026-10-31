@@ -12,10 +12,18 @@ import {
 
 test('AUTH-REG-001 successful registration persists context and opens verification', async () => {
   const events = [];
+  const legal = {
+    ageConfirmed: true,
+    termsVersion: '2026-10-31',
+    privacyVersion: '2026-10-31',
+    language: 'uk',
+    source: 'android',
+  };
   await completeRegistration({
     displayName: 'Bohdan',
     email: 'bohdan@example.com',
     password: 'Password1',
+    legal,
     register: async (...args) => events.push(['request', ...args]),
     persistEmail: async (email) => events.push(['persist', email]),
     navigate: (email) => events.push(['navigate', email]),
@@ -26,6 +34,7 @@ test('AUTH-REG-001 successful registration persists context and opens verificati
     'bohdan@example.com',
     'Password1',
     'Bohdan',
+    legal,
   ]);
   assert.deepEqual(events.at(-1), ['navigate', 'bohdan@example.com']);
 });

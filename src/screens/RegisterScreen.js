@@ -2,7 +2,8 @@
  * Collects and validates registration credentials, submits account creation and OAuth flows, and routes successful registration to email verification. / Збирає та перевіряє дані реєстрації, надсилає створення облікового запису й OAuth-потоки та після успішної реєстрації переходить до підтвердження email.
  */
 import React, { useState, useContext, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity, Animated } from 'react-native';
+import { View, Text, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity, Animated, Pressable, ActivityIndicator } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { createStyles } from './RegisterScreen.styles.js';
 import * as Linking from 'expo-linking';
@@ -17,6 +18,7 @@ import { createPkcePair } from '../utils/oauthPkce';
 import { LanguageContext } from '../localization/LanguageContext';
 import { completeRegistration } from '../utils/authFlow';
 import { useTheme } from '../context/ThemeContext';
+import { legalService, legalSource } from '../services/legalService';
 
 export default function RegisterScreen({ navigation, route }) {
   const { theme } = useTheme();
@@ -26,7 +28,9 @@ export default function RegisterScreen({ navigation, route }) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const { handleOAuthRedirect, register, isLoading } = useContext(AuthContext);
-  const { t } = useContext(LanguageContext);
+  const { locale, t } = useContext(LanguageContext);
+  const [legalManifest, setLegalManifest] = useState(null);
+  const [legalChecks, setLegalChecks] = useState({ age: false, terms: false, privacy: false });
 
   // Состояние и анимация для CustomToast
   const [toastVisible, setToastVisible] = useState(false);
@@ -46,6 +50,14 @@ export default function RegisterScreen({ navigation, route }) {
       if (value) setEmail(value);
     });
   }, [route?.params?.prefilledEmail]);
+
+  useEffect(() => {
+    let active = true;
+    legalService.getManifest()
+      .then((manifest) => active && setLegalManifest(manifest))
+      .catch(() => active && setErrorMessage(t('legalLoadFailed')));
+    return () => { active = false; };
+  }, [locale]);
 
   const showToast = (message, type = 'error') => {
     setToastMessage(message);
@@ -91,6 +103,9 @@ export default function RegisterScreen({ navigation, route }) {
   };
 
   const handleGoogleLogin = async () => {
+    if (!legalChecks.age || !legalChecks.terms || !legalChecks.privacy) {
+      return showToast(t('legalChecksRequired'), 'error');
+    }
     if (Platform.OS === 'web') {
       // Для вебу робимо перенаправлення у тій самій вкладці
       window.location.href = `${API_URL}/auth/google`;
@@ -115,7 +130,9 @@ export default function RegisterScreen({ navigation, route }) {
     const normalizedEmail = email.trim().toLowerCase();
     const validationError = !fullName.trim() ? t('enterFullName')
       : !isValidEmail(normalizedEmail) ? t('enterValidEmail')
-      : !isValidPassword(password) ? t('passwordRequirements') : '';
+      : !isValidPassword(password) ? t('passwordRequirements')
+      : !legalManifest ? t('legalLoadFailed')
+      : !legalChecks.age || !legalChecks.terms || !legalChecks.privacy ? t('legalChecksRequired') : '';
     if (validationError) {
       setErrorMessage(validationError);
       return showToast(validationError, 'error');
@@ -128,6 +145,13 @@ export default function RegisterScreen({ navigation, route }) {
         displayName: fullName.trim(),
         email: normalizedEmail,
         password,
+        legal: {
+          ageConfirmed: true,
+          termsVersion: legalManifest.currentVersions.terms,
+          privacyVersion: legalManifest.currentVersions.privacy,
+          language: locale === 'uk' ? 'uk' : 'en',
+          source: legalSource(),
+        },
         register,
         persistEmail: (value) => AsyncStorage.setItem('pendingRegistrationEmail', value),
         navigate: () => navigation.replace('VerifyEmail'),
@@ -191,7 +215,31 @@ export default function RegisterScreen({ navigation, route }) {
               </View>
             )}
 
-            <PrimaryButton title={t('createAccount')} onPress={handleRegister} isLoading={isLoading} />
+            <View style={styles.legalGroup}>
+              {[
+                ['age', t('confirmAge18')],
+                ['terms', t('acceptTerms')],
+                ['privacy', t('acknowledgePrivacy')],
+              ].map(([key, label]) => (
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: legalChecks[key] }}
+                  key={key}
+                  onPress={() => setLegalChecks((value) => ({ ...value, [key]: !value[key] }))}
+                  style={styles.legalCheck}
+                >
+                  <Ionicons color={legalChecks[key] ? theme.primary : theme.textSecondary} name={legalChecks[key] ? 'checkbox' : 'square-outline'} size={24} />
+                  <Text style={styles.legalCheckText}>{label}</Text>
+                </Pressable>
+              ))}
+              <View style={styles.legalLinks}>
+                <Pressable accessibilityRole="link" onPress={() => navigation.navigate('LegalTerms')}><Text style={styles.legalLink}>{t('readTerms')}</Text></Pressable>
+                <Pressable accessibilityRole="link" onPress={() => navigation.navigate('LegalPrivacy')}><Text style={styles.legalLink}>{t('readPrivacy')}</Text></Pressable>
+              </View>
+              {!legalManifest && !errorMessage ? <ActivityIndicator color={theme.primary} /> : null}
+            </View>
+
+            <PrimaryButton title={t('createAccount')} onPress={handleRegister} isLoading={isLoading || !legalManifest} />
             {!!errorMessage && <Text style={styles.errorMessage}>{errorMessage}</Text>}
 
             <Divider />

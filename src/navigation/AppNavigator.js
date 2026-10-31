@@ -48,6 +48,9 @@ import NotFoundScreen from '../screens/NotFoundScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import AccountSuspendedScreen from '../screens/AccountSuspendedScreen';
 import OnboardingScreen from '../screens/OnboardingScreen';
+import LegalDocumentScreen from '../screens/LegalDocumentScreen';
+import LegalAcceptanceScreen from '../screens/LegalAcceptanceScreen';
+import DeleteAccountScreen from '../screens/DeleteAccountScreen';
 
 import { palette } from '../constants/colors';
 import { WEB_APP_URL } from '../utils/shareLinks';
@@ -186,6 +189,7 @@ function ProfileStack() {
       <ProfileStackNavigator.Screen name="MediaSources" component={MediaSourcesScreen} />
       <ProfileStackNavigator.Screen name="EditProfile" component={EditProfileScreen} />
       <ProfileStackNavigator.Screen name="UsernameSettings" component={UsernameSettingsScreen} />
+      <ProfileStackNavigator.Screen name="DeleteAccount" component={DeleteAccountScreen} />
     </ProfileStackNavigator.Navigator>
   );
 }
@@ -224,7 +228,7 @@ const linking = {
 export default function AppNavigator({ onOnboardingComplete, showOnboarding = false }) {
   const { theme } = useTheme();
   const styles = createStyles(theme);
-  const { accountSuspension, isInitializing, pendingMfa, userData, userToken } = useContext(AuthContext);
+  const { accountSuspension, isInitializing, legalAcceptanceRequired, pendingMfa, userData, userToken } = useContext(AuthContext);
   const canOpenAdmin = ['moderator', 'admin', 'super_admin'].includes(userData?.role);
   const pendingNotificationOpen = React.useRef(false);
 
@@ -270,6 +274,7 @@ export default function AppNavigator({ onOnboardingComplete, showOnboarding = fa
       ? 'suspended'
       : userToken === null
         ? pendingMfa ? 'mfa' : 'public'
+        : legalAcceptanceRequired ? 'legal'
         : isAdminRoute && canOpenAdmin ? 'admin' : 'authenticated';
 
   if (isInitializing) {
@@ -298,7 +303,7 @@ export default function AppNavigator({ onOnboardingComplete, showOnboarding = fa
       <View style={styles.container}>
         <Stack.Navigator
           key={rootState}
-          initialRouteName={showOnboarding ? 'Onboarding' : accountSuspension ? 'AccountSuspended' : userToken === null ? (pendingMfa ? 'Mfa' : 'Login') : isAdminRoute && canOpenAdmin ? 'Admin' : 'MainApp'}
+          initialRouteName={showOnboarding ? 'Onboarding' : accountSuspension ? 'AccountSuspended' : userToken === null ? (pendingMfa ? 'Mfa' : 'Login') : legalAcceptanceRequired ? 'LegalAcceptance' : isAdminRoute && canOpenAdmin ? 'Admin' : 'MainApp'}
           screenOptions={{
             headerStyle: { backgroundColor: theme.background },
             headerTintColor: theme.textPrimary,
@@ -326,6 +331,8 @@ export default function AppNavigator({ onOnboardingComplete, showOnboarding = fa
                 <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} options={{ headerShown: false }} />
               </>
             )
+          ) : legalAcceptanceRequired ? (
+            <Stack.Screen name="LegalAcceptance" component={LegalAcceptanceScreen} options={{ headerShown: false }} />
           ) : (
             <>
               <Stack.Screen name="MainApp" component={MainTabs} options={{ headerShown: false }} />
@@ -337,6 +344,12 @@ export default function AppNavigator({ onOnboardingComplete, showOnboarding = fa
           )}
           <Stack.Screen name="SharedExercise" component={SharedExerciseScreen} options={{ headerShown: false }} />
           <Stack.Screen name="SharedProgram" component={SharedProgramScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="LegalTerms" component={LegalDocumentScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="LegalPrivacy" component={LegalDocumentScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="LegalHealth" component={LegalDocumentScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="LegalDeletion" component={LegalDocumentScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="LegalSubprocessors" component={LegalDocumentScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="LegalDeleteAccount" component={LegalDocumentScreen} options={{ headerShown: false }} />
           <Stack.Screen name="NotFound" component={NotFoundScreen} options={{ headerShown: false }} />
         </Stack.Navigator>
       </View>

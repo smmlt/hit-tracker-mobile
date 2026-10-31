@@ -10,11 +10,12 @@ export async function completeRegistration({
   displayName,
   email,
   password,
+  legal,
   register,
   persistEmail,
   navigate,
 }) {
-  await register(email, password, displayName);
+  await register(email, password, displayName, legal);
   await persistEmail(email).catch(() => {});
   navigate(email);
 }

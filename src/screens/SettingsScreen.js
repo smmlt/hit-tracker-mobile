@@ -503,6 +503,23 @@ export default function SettingsScreen({ navigation }) {
             <Text style={[styles.adminText, { color: theme.textPrimary }]}>{t('openAdminPanel')}</Text>
           </Pressable>
         ) : null}
+        <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('legalAndPrivacy')}</Text>
+        {[
+          ['LegalTerms', t('termsOfUse')],
+          ['LegalPrivacy', t('privacyNotice')],
+          ['LegalHealth', t('healthDisclaimer')],
+          ['LegalDeletion', t('accountDeletionPolicy')],
+          ['LegalSubprocessors', t('subprocessors')],
+        ].map(([screen, label]) => (
+          <Pressable accessibilityRole="link" key={screen} onPress={() => navigation.navigate(screen)} style={[styles.action, { borderColor: theme.border, flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }]}>
+            <Text style={[styles.actionText, { color: theme.textPrimary }]}>{label}</Text>
+            <Ionicons color={theme.textSecondary} name="chevron-forward" size={20} />
+          </Pressable>
+        ))}
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('DeleteAccount')} style={[styles.action, { borderColor: theme.primary, flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 }]}>
+          <Text style={[styles.actionText, { color: theme.primary }]}>{t('deleteAccount')}</Text>
+          <Ionicons color={theme.primary} name="trash-outline" size={20} />
+        </Pressable>
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('MediaSources')} style={[styles.action, { borderColor: theme.border, flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }]}>
           <Text style={[styles.actionText, { color: theme.textPrimary }]}>{t('mediaSources')}</Text>
           <Ionicons color={theme.textSecondary} name="chevron-forward" size={20} />

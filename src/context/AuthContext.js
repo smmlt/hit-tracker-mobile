@@ -14,6 +14,7 @@ import { useLibraryStore } from '../stores/libraryStore';
 import { refreshAccessToken, setAccountSuspendedHandler, setRefreshHandler, setUnauthorizedHandler } from '../services/unauthorized';
 import { loadAuthToken, loadRefreshToken, removeAuthToken, removeRefreshToken, saveAuthToken as persistAuthToken, saveRefreshToken } from '../services/secureTokenStorage';
 import { normalizeAccountSuspension } from '../utils/accountSuspension';
+import { legalService } from '../services/legalService';
 
 export const AuthContext = createContext();
 const ACCOUNT_SUSPENSION_KEY = 'accountSuspension';
@@ -29,6 +30,7 @@ export const AuthProvider = ({ children }) => {
   const [isInitializing, setIsInitializing] = useState(true);
   const [pendingMfa, setPendingMfa] = useState(null);
   const [accountSuspension, setAccountSuspension] = useState(null);
+  const [legalAcceptanceRequired, setLegalAcceptanceRequired] = useState(false);
   const sessionEpoch = useRef(0);
 
   /**
@@ -56,6 +58,7 @@ export const AuthProvider = ({ children }) => {
       setUserToken(null);
       setUserData(null);
       setPendingMfa(null);
+      setLegalAcceptanceRequired(false);
     }
   }, []);
 
@@ -73,6 +76,7 @@ export const AuthProvider = ({ children }) => {
     setUserToken(accessToken);
     await AsyncStorage.removeItem(ACCOUNT_SUSPENSION_KEY);
     setAccountSuspension(null);
+    setLegalAcceptanceRequired(data.legalAcceptanceRequired === true);
     if (data.user) setUserData(data.user);
     return accessToken;
   }, []);
@@ -176,6 +180,7 @@ export const AuthProvider = ({ children }) => {
       const hash = url.includes('#') ? new URLSearchParams(url.split('#')[1]) : null;
       const error = parsed.queryParams?.error || hash?.get('error');
       const token = parsed.queryParams?.accessToken || hash?.get('accessToken');
+      const redirectedLegalAcceptanceRequired = hash?.get('legalAcceptanceRequired') === 'true';
       const mfaChallenge = hash?.get('mfaChallenge');
       const mfaEnrollmentRequired = hash?.get('mfaEnrollmentRequired');
       const code = parsed.queryParams?.code;
@@ -198,6 +203,7 @@ export const AuthProvider = ({ children }) => {
       }
       if (token) {
         await saveAuthToken(token);
+        setLegalAcceptanceRequired(redirectedLegalAcceptanceRequired);
         return true;
       }
       if (mfaChallenge) {
@@ -381,16 +387,26 @@ export const AuthProvider = ({ children }) => {
    * EN: Creates an account while exposing form loading state; verification remains a separate required step.
    * UK: Створює обліковий запис і показує стан завантаження форми; підтвердження залишається окремим обов'язковим кроком.
    */
-  const register = useCallback(/* EN: Submits account registration with shared loading state. / UK: Надсилає реєстрацію облікового запису зі спільним станом завантаження. */ async (email, password, displayName) => {
+  const register = useCallback(/* EN: Submits account registration with shared loading state. / UK: Надсилає реєстрацію облікового запису зі спільним станом завантаження. */ async (email, password, displayName, legal) => {
     setIsLoading(true);
     try {
-      return await authService.register(email, password, displayName);
+      return await authService.register(email, password, displayName, legal);
     } catch (error) {
       throw error;
     } finally {
       setIsLoading(false);
     }
   }, []);
+
+  const acceptLegal = useCallback(async (payload) => {
+    await legalService.accept(payload, userToken);
+    setLegalAcceptanceRequired(false);
+  }, [userToken]);
+
+  const deleteOwnAccount = useCallback(async (email) => {
+    await legalService.deleteOwnAccount(email, userToken);
+    await clearAuth();
+  }, [clearAuth, userToken]);
 
   /**
    * EN: Submits the email verification code and maintains loading state without implicitly logging the user in.
@@ -471,8 +487,11 @@ export const AuthProvider = ({ children }) => {
         isInitializing,
         pendingMfa,
         accountSuspension,
+        legalAcceptanceRequired,
         login,
         register,
+        acceptLegal,
+        deleteOwnAccount,
         verifyRegistration,
         beginMfaEnrollment,
         confirmMfaEnrollment,

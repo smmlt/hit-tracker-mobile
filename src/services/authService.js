@@ -19,12 +19,12 @@ export const authService = {
       'Login failed',
     ),
 
-  register: (email, password, displayName) =>
+  register: (email, password, displayName, legal) =>
     apiRequest(
       '/auth/register',
       {
         method: 'POST',
-        body: JSON.stringify({ email, password, displayName }),
+        body: JSON.stringify({ email, password, displayName, ...legal }),
       },
       null,
       'Registration failed',
