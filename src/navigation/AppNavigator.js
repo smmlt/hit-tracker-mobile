@@ -332,7 +332,10 @@ export default function AppNavigator({ onOnboardingComplete, showOnboarding = fa
               </>
             )
           ) : legalAcceptanceRequired ? (
-            <Stack.Screen name="LegalAcceptance" component={LegalAcceptanceScreen} options={{ headerShown: false }} />
+            <>
+              <Stack.Screen name="LegalAcceptance" component={LegalAcceptanceScreen} options={{ headerShown: false }} />
+              <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ headerShown: false }} />
+            </>
           ) : (
             <>
               <Stack.Screen name="MainApp" component={MainTabs} options={{ headerShown: false }} />

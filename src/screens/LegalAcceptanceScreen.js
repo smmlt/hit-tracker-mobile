@@ -71,6 +71,7 @@ export default function LegalAcceptanceScreen({ navigation }) {
           {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>{t('agreeAndContinue')}</Text>}
         </Pressable>
         <Pressable accessibilityRole="button" disabled={busy} onPress={logout} style={styles.secondary}><Text style={[styles.secondaryText, { color: theme.textSecondary }]}>{t('logout')}</Text></Pressable>
+        <Pressable accessibilityRole="button" disabled={busy} onPress={() => navigation.navigate('DeleteAccount')} style={styles.secondary}><Text style={[styles.secondaryText, { color: '#b42318' }]}>{t('deleteAccount')}</Text></Pressable>
       </ScrollView>
     </SafeAreaView>
   );
